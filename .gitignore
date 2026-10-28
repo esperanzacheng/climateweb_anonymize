@@ -1,0 +1,14 @@
+# Whitelist: track only Python and shell scripts (plus this file)
+*
+!*/
+!*.py
+!*.sh
+!.gitignore
+
+# Never track these, even if they contain .py / .sh files
+.venv/
+venv/
+__pycache__/
+id_mappings/
+llm_cache/
+logs/
