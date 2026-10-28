@@ -1,9 +1,12 @@
-# Whitelist: track only Python and shell scripts (plus this file)
+# Whitelist: track only Python and shell scripts, the LLM prompts, the docs (plus this file)
 *
 !*/
 !*.py
 !*.sh
 !.gitignore
+!prompts/*.txt
+!hpc/README.md
+!CLAUDE.md
 
 # Never track these, even if they contain .py / .sh files
 .venv/
