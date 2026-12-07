@@ -13,14 +13,23 @@ the same results. What differs from the local version:
   * LLM results are cached per text in --cache-dir (JSONL). If a job hits the
     wall-time limit, resubmit it and it continues where it stopped.
 
-Submit jobs with hpc/submit_v1.sh and hpc/submit_v2.sh; one-time setup: see hpc/README.md
+Submit jobs with hpc/submit_v1.sh (CPU) and hpc/submit_v2.sh (GPU); one-time setup: see hpc/README.md
+
+Versions:
+  v1  ids, time, text            (CPU)
+  v2  llm_filter, paraphrase     (GPU, reads the v1 output)
+  Run v1 first, then v2 on its output: the v2 file is the fully anonymized dataset.
+  The whole pipeline in one job is still possible with
+  --stages ids,time,text,llm_filter,paraphrase
 
 Usage (inside a Slurm job, as started by hpc/submit_v1.sh / hpc/submit_v2.sh):
   python anonymize_hpc.py --input data.csv --version v1
-  python anonymize_hpc.py --input data.csv --version v2 --model-dir "$WS/models/gemma"
+  python anonymize_hpc.py --input data_anonymized_v1.csv --version v2 --model-dir "$WS/models/gemma"
 
 Outputs (original files are never modified):
   <output-dir>/<input>_anonymized_<version>.csv
+  for v2 the "_anonymized_v1" part of the input name is replaced:
+  data_anonymized_v1.csv -> data_anonymized_v2.csv
 """
 import argparse
 import hashlib
@@ -355,7 +364,7 @@ def stage_paraphrase(texts: list[str], llm: OfflineLLM, cache_path: Path) -> lis
 ALL_STAGES = ["ids", "time", "text", "llm_filter", "paraphrase"]
 VERSIONS = {
     "v1": ["ids", "time", "text"],
-    "v2": ALL_STAGES,
+    "v2": ["llm_filter", "paraphrase"],   # GPU part only; input = the v1 output
 }
 
 
@@ -408,6 +417,8 @@ def main() -> None:
     print(f"Running stages: {stages} | spaCy processes: {args.n_process}")
 
     needs_llm = "llm_filter" in stages or "paraphrase" in stages
+    if args.version == "v2" and not args.stages and not Path(args.input).stem.endswith("_anonymized_v1"):
+        print(f"Warning: v2 expects the v1 output (*_anonymized_v1.csv) as input, got {args.input}")
     if needs_llm and not (args.model_dir and Path(args.model_dir).is_dir()):
         raise SystemExit("LLM stages need --model-dir pointing to the downloaded model (see hpc/README.md)")
 
@@ -445,7 +456,10 @@ def main() -> None:
     out_dir = Path(args.output_dir) if args.output_dir else in_path.parent
     out_dir.mkdir(parents=True, exist_ok=True)
     suffix = "-".join(stages) if args.stages else args.version
-    out_path = out_dir / f"{in_path.stem}_anonymized_{suffix}.csv"
+    stem = in_path.stem
+    if stem.endswith("_anonymized_v1"):          # v2 continues a v1 output
+        stem = stem[: -len("_anonymized_v1")]
+    out_path = out_dir / f"{stem}_anonymized_{suffix}.csv"
     df.to_csv(out_path, index=False)
     print(f"Saved {out_path} ({len(df):,} rows)")
 

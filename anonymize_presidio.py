@@ -4,7 +4,8 @@ Appendix "Dataset Anonymization" (where the slides and the paper differ, the pap
 
 Versions (select with --version):
   v1  ids, time, text
-  v2  ids, time, text, llm_filter, paraphrase   (all stages)
+  v2  llm_filter, paraphrase   (reads the v1 output; v1 + v2 = fully anonymized)
+  The whole pipeline in one run: --stages ids,time,text,llm_filter,paraphrase
 Individual stages can still be chosen with --stages, which overrides --version.
 
 Stages (executed in this order):
@@ -41,8 +42,8 @@ Usage:
   # Tweets: first version (ids, time, text)
   python anonymize_presidio.py --input tweets.parquet --version v1
 
-  # Tweets: second version (all stages, needs the local LLM)
-  python anonymize_presidio.py --input tweets.parquet --version v2
+  # Tweets: second version on the v1 output (needs the local LLM)
+  python anonymize_presidio.py --input tweets_anonymized_v1.csv --version v2
 
   # User table: only pseudonymize the user identifier with the same mapping
   python anonymize_presidio.py --input user_communities_leiden.csv \
@@ -369,7 +370,7 @@ def stage_paraphrase(texts, llm, workers):
 ALL_STAGES = ["ids", "time", "text", "llm_filter", "paraphrase"]
 VERSIONS = {
     "v1": ["ids", "time", "text"],
-    "v2": ALL_STAGES,
+    "v2": ["llm_filter", "paraphrase"],   # input = the v1 output
 }
 
 
@@ -381,7 +382,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--input", required=True, help=".parquet or .csv")
     ap.add_argument("--version", choices=list(VERSIONS), default="v1",
-                    help="v1 = ids,time,text; v2 = all stages incl. llm_filter,paraphrase")
+                    help="v1 = ids,time,text; v2 = llm_filter,paraphrase on the v1 output")
     ap.add_argument("--stages", help=f"comma-separated subset of {ALL_STAGES}; overrides --version")
     ap.add_argument("--time-col", default="created_at")
     ap.add_argument("--tweet-id-cols", default="tweet_id,reply_id", help="tweet/reply ID columns (shared mapping)")
@@ -440,7 +441,10 @@ def main() -> None:
 
     # Output name follows the run: _v1 / _v2, or the stage list when --stages is used
     suffix = "-".join(stages) if args.stages else args.version
-    out_path = Path(f"{in_path.with_suffix('')}_anonymized_{suffix}.csv")
+    stem = str(in_path.with_suffix(""))
+    if stem.endswith("_anonymized_v1"):          # v2 continues a v1 output
+        stem = stem[: -len("_anonymized_v1")]
+    out_path = Path(f"{stem}_anonymized_{suffix}.csv")
     df.to_csv(out_path, index=False)
     print(f"Saved {out_path} ({len(df):,} rows)")
 

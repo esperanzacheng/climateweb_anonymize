@@ -8,7 +8,7 @@ source "$(dirname "$0")/config.sh"
 if [ -z "$WS" ]; then
     ws_allocate "$WS_NAME" "$WS_DAYS"
     WS="$(ws_find "$WS_NAME")"
-    PROJECT_DIR="$WS/AAAI"; VENV_DIR="$WS/venv"; MODEL_DIR="$WS/models/$(basename "$MODEL_ID")"
+    VENV_DIR="$WS/venv"; MODEL_DIR="$WS/models/$(basename "$MODEL_ID")"
 fi
 chmod 700 "$WS"
 echo "Workspace: $WS"
@@ -28,4 +28,4 @@ python -m spacy download en_core_web_lg
 mkdir -p "$MODEL_DIR"
 hf download "$MODEL_ID" --local-dir "$MODEL_DIR"
 
-echo "Done. Copy the AAAI folder to $PROJECT_DIR, then: bash hpc/submit_v1.sh --test"
+echo "Done. Put the input data into $PROJECT_DIR, then: bash hpc/submit_v1.sh --test"

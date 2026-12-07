@@ -13,12 +13,14 @@ Anonymize sensitive identifiers (PII, Personally Identifiable Information) in th
 | main_submitted.tex | Submitted paper source |
 | Text_Anonymization.pptx.pdf | Text anonymization slides |
 | sample_by_year.py | Stratified sample: 300 unique tweets (one row per tweet_id) per year, all years, SEED = 42 |
-| anonymize_presidio.py | Anonymization pipeline per paper Appendix. --version v1 = ids, time, text (spaCy+Presidio+regex); v2 = v1 + llm_filter, paraphrase (local Gemma4-31B) |
+| anonymize_presidio.py | Anonymization pipeline per paper Appendix. --version v1 = ids, time, text (spaCy+Presidio+regex); v2 = llm_filter, paraphrase (local Gemma4-31B) on the v1 output |
 | anonymize_hpc.py | Self-contained copy of the pipeline for bwUniCluster 3.0 (no import from anonymize_presidio.py; keep both in sync when changing stage logic). LLM stages via vLLM offline on H100, resumable llm_cache/ |
-| hpc/ | config.sh, setup_env.sh (login node), submit_v1.sh (cpu), submit_v2.sh (gpu_h100, 2 GPUs); both accept --test and --input, README.md |
-| prompts/ | LLM filter prompts; *_v1 extracted verbatim from main_submitted.tex, *_v2/_v3 generated paraphrases |
+| sentiment_compare.py | Re-runs sentiment with the model the original code used (cardiffnlp/twitter-roberta-base-sentiment-latest, per UMA_TP_ClimateWeb Sen_TM.ipynb; the paper text says XLM-T) on original vs anonymized CSVs; writes sentiment_comparison.csv + _summary.txt |
+| hpc/ | config.sh, setup_env.sh (login node), submit_v1.sh (cpu), submit_v2.sh (GPU stages on the v1 output); both accept --test and --input, README.md |
+| prompts/ | LLM filter prompts; *_v1 extracted verbatim from main_submitted.tex, *_v2/_v3 generated paraphrases (prompt versions, unrelated to pipeline v1/v2) |
 
 ## Decisions
+- Naming: v1 = ids, time, text (CPU); v2 = llm_filter, paraphrase on the v1 output (GPU). The v2 file is the fully anonymized dataset. There is no v3.
 - Where the slides and the paper disagree, follow the paper (main_submitted.tex).
 - Timestamp: only remove minutes and seconds (no extra hour removal).
 - Embedding-based validation is out of scope for now.

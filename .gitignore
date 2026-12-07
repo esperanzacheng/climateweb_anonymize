@@ -7,9 +7,11 @@
 !prompts/*.txt
 !hpc/README.md
 !CLAUDE.md
+!*.tex
 
 # Never track these, even if they contain .py / .sh files
 .venv/
+.venv-*/
 venv/
 __pycache__/
 id_mappings/
